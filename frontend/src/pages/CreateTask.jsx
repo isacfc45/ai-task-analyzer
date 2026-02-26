@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "../services/api";
 
-export default function CreateTask() {
+export default function CreateTask({ dispatch }) {
   const [titulo, setTitulo] = useState("");
   const [descricao, setDescricao] = useState("");
   const [resultado, setResultado] = useState(null);
@@ -17,8 +17,9 @@ export default function CreateTask() {
       setResultado(response.data);
       setTitulo("");
       setDescricao("");
+      dispatch({ type: "TASK_CREATED" });
     } catch (error) {
-      alert("Erro ao criar tarefa");
+      alert("Erro ao criar tarefa" + error.message);
     }
 
     setLoading(false);

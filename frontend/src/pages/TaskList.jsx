@@ -1,24 +1,52 @@
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
 
-export default function TaskList() {
+export default function TaskList({ refreshTrigger, isProcessing, dispatch }) {
   const [tasks, setTasks] = useState([]);
+  const [isPolling, setIsPolling] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     fetchTasks();
-  }, []);
+  }, [refreshTrigger]);
 
-  const fetchTasks = async () => {
-    try {
-      const response = await api.get("/tasks");
-      setTasks(response.data);
-    } catch (error) {
-      alert("Erro ao buscar tarefas");
+  useEffect(() => {
+    if (!isProcessing) return;
+
+    const interval = setInterval(() => {
+      fetchTasks(true);
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, [isProcessing]);
+
+  const fetchTasks = async (silent = false) => {
+    if (!silent) setLoading(true);
+
+    const response = await api.get("/tasks");
+    setTasks(response.data);
+
+    if (!silent) setLoading(false);
+
+    const hasPending = response.data.some((t) => t.status === "pendente");
+
+    if (!hasPending) {
+      dispatch({ type: "PROCESSING_FINISHED" });
     }
   };
 
   return (
     <div className="bg-white p-6 rounded-xl shadow-md">
+      {isProcessing && (
+        <div className="absolute inset-0 bg-white/70 flex items-center justify-center">
+          <div className="flex flex-col items-center gap-3">
+            <div className="animate-spin h-10 w-10 border-4 border-blue-600 border-t-transparent rounded-full"></div>
+            <span className="text-gray-600 text-sm">
+              IA analisando tarefa...
+            </span>
+          </div>
+        </div>
+      )}
       <h2 className="text-2xl font-semibold mb-4 text-gray-700">
         Lista de Tarefas
       </h2>
@@ -43,7 +71,7 @@ export default function TaskList() {
                 <td className="p-3 font-medium text-gray-800">{task.titulo}</td>
                 <td className="p-3">{task.categoria}</td>
                 <td className="p-3">{task.dificuldade}</td>
-                <td className="p-3 text-gray-600">{task.proximo_passo}</td>
+                <td className="p-3 text-gray-600">{task.proximoPasso}</td>
               </tr>
             ))}
           </tbody>
